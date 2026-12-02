@@ -71,21 +71,22 @@ function mixGeneric(a, b, t, {clamp = false} = {})
 const corsUrl = 'https://my-cors-proxy.nielsdaemen747.workers.dev/?url='; // my own proxy worker on cloudfare
 
 async function getSoundingGraphImgUrl(url)
-{
-  try {
-    let urlWithCors = corsUrl + encodeURIComponent(url)
-    console.log(urlWithCors);
-    const response = await fetch(urlWithCors);
+{ /*
+   try {
+     let urlWithCors = corsUrl + encodeURIComponent(url)
+     console.log(urlWithCors);
+     const response = await fetch(urlWithCors);
 
-    const html = await response.text();
-    console.log(html);
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const img = doc.querySelectorAll('img')[0];
-    return 'https://www.meteociel.fr/' + img.getAttribute('src');
-  } catch (error) {
-    console.error('Error fetching the data:', error);
-  }
+     const html = await response.text();
+     // console.log(html);
+     const parser = new DOMParser();
+     const doc = parser.parseFromString(html, 'text/html');
+     const img = doc.querySelectorAll('img')[0];
+     return 'https://www.meteociel.fr/' + img.getAttribute('src');
+   } catch (error) {
+     console.error('Error fetching the data:', error);
+   }*/
+  return "";
 }
 
 // Function to scrape table data from the given URL
