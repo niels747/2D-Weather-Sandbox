@@ -30,7 +30,6 @@ uniform vec4 airplaneValues; // xpos   Ypos   throttle   fire
 
 uniform bool wrapHorizontally;
 
-uniform float dryLapse;
 uniform float evapHeat;
 uniform float meltingHeat;
 uniform float condensationRate;
@@ -125,29 +124,15 @@ void main()
     }
     condensation = max(condensation, -water[CLOUD]);    // Prevent cloudwater from going negative
 
-    float dT = condensation * evapHeat * 1.0;           // how much that water phase change would change the temperature
+    const float airDens = 1.2;                          // kg / m3
+    const float airHeatCap = 1012.0;                    // j kg K
+    float realEvapH = 2260. / airHeatCap;               // j / g
+
+    float dT = condensation * realEvapH * 1.0;          // how much that water phase change would change the temperature
     base[TEMPERATURE] += dT;
     realTemp += dT;
     water[CLOUD] += condensation;
 
-
-    // float newCloudWater = water[CLOUD] + condensation;                             // slowly condence the oversaturated vapor
-
-    // float dWt = max(water[TOTAL] - maxWater(realTemp + dT), 0.0) - overSaturation; // how much that temperature change would change
-    //  the amount of liquid water
-
-    // actualTempChange = dT_saturated(dT, dWt * evapHeat);
-
-    //  base[TEMPERATURE] += actualTempChange; // APPLY LATENT HEAT!
-
-    // realTemp += actualTempChange;
-
-    // float tempC = KtoC(realTemp);
-
-
-    //   water[CLOUD] = max(water[TOTAL] - maxWater(realTemp), 0.0); // recalculate cloud water
-
-    // float relHum = relativeHumd(realTemp, water[TOTAL]); // not used
 
     // Radiative cooling and heating effects
 

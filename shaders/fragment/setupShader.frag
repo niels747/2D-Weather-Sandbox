@@ -4,8 +4,6 @@ precision highp float;
 uniform vec2 resolution;
 uniform vec2 texelSize;
 
-uniform float dryLapse;
-
 uniform float simHeight;
 
 uniform float seed;
@@ -83,24 +81,26 @@ void main()
     }
   } else {                                                                                                    // air, not wall
     wall[DISTANCE] = 255;                                                                                     // reset distance to wall
-    // base[TEMPERATURE] = getInitialT(int(texCoord.y * (1.0 / texelSize.y)));                                   // set temperature
-    //  float realTemp = potentialToRealT(base[TEMPERATURE]);
-    // if (texCoord.y < 0.20) // set dew point
-    //   water[TOTAL] = maxWater(realTemp - 2.0);
-    // else
-    //   water[TOTAL] = maxWater(realTemp - 20.0);
 
-
-    int soundingArrayindex = int(texCoord.y * (1.0 / texelSize.y));
-    base[TEMPERATURE] = getRealWorldSounding_T(soundingArrayindex);
-
+                                                                                                              // SET Standard atmosphere
+    base[TEMPERATURE] = getInitialT(int(texCoord.y * (1.0 / texelSize.y))); // set temperature
     float realTemp = potentialToRealT(base[TEMPERATURE]);
+    if (texCoord.y < 0.20)                                                  // set dew point
+      water[TOTAL] = maxWater(realTemp - 2.0);
+    else
+      water[TOTAL] = maxWater(realTemp - 20.0);
 
-    water[TOTAL] = getRealWorldSounding_W(soundingArrayindex);
+    // SET SOUNDING
+    // int soundingArrayindex = int(texCoord.y * (1.0 / texelSize.y));
+    // base[TEMPERATURE] = getRealWorldSounding_T(soundingArrayindex);
 
-    base.x = getRealWorldSounding_Vel(soundingArrayindex);
+    // float realTemp = potentialToRealT(base[TEMPERATURE]);
 
-    water[CLOUD] = max(water[TOTAL] - maxWater(realTemp), 0.0); // calculate cloud water
+    // water[TOTAL] = getRealWorldSounding_W(soundingArrayindex);
+
+    // base.x = getRealWorldSounding_Vel(soundingArrayindex);
+
+    // water[CLOUD] = max(water[TOTAL] - maxWater(realTemp), 0.0); // calculate cloud water
   }
-  wall[VERT_DISTANCE] = 100;                                    // preset height above ground to prevent water being deleted in boundaryshader ln 250*`
+  wall[VERT_DISTANCE] = 100; // preset height above ground to prevent water being deleted in boundaryshader ln 250*`
 }

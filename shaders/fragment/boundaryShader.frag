@@ -20,7 +20,6 @@ uniform sampler2D precipFeedbackTex;
 uniform sampler2D precipDepositionTex;
 uniform sampler2D layerAvgDensTex;
 
-uniform float dryLapse;
 uniform float evapHeat;
 uniform vec2 resolution;
 uniform vec2 texelSize;
@@ -151,10 +150,12 @@ void main()
 
     // gravityForce -= precipFeedback[MASS] * gravMult * waterWeight; // precipitation weigth added to gravity force
 
-    const float dt = 0.288;                                           // seconds per timestep
+    //  const float dt = 0.288; // seconds per timestep
 
-    float accel = (9.81 * (base[TEMPERATURE] - T_avg) / 293.0) / 40.; // m/s²
-    base[VY] += accel * dt;                                           // dt in seconds
+    const float g = 9.81;
+
+    float accel = (g * (base[TEMPERATURE] - T_avg) / T_avg) / cellHeight; // m/s²
+    base[VY] += accel * dt;                                               // dt in seconds
 
     // base[VY] += gravityForce;
 
@@ -358,10 +359,12 @@ void main()
       case WALLTYPE_LAND:
         if (wall[VERT_DISTANCE] <= wallVerticalInfluence) {
 
+          const float evapHeatMult = 1.0;
+
           float evaporation = calcEvaporation(realTemp, water[TOTAL], float(wall[VEGETATION]), waterInSurface[SOIL_MOISTURE]) / influenceDevider;
 
           water[TOTAL] += evaporation;
-          base[TEMPERATURE] -= evaporation * evapHeat * 0.5;                                // evaporative cooling (half the real value, to prevent boring non convective conditions)
+          base[TEMPERATURE] -= evaporation * evapHeatMult /* * 0.5*/;                       // evaporative cooling (half the real value, to prevent boring non convective conditions)
 
           if (wall[VEGETATION] < 10 && water[SOIL_MOISTURE] < 5.0) {                        // Dry desert area
             water[SMOKE] = min(water[SMOKE] + (max(abs(base[VX]) - 0.12, 0.) * 0.15), 2.4); // Dust blowing up with wind

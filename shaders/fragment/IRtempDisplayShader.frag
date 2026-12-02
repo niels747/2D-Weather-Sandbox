@@ -10,9 +10,6 @@ uniform isampler2D wallTex;
 
 uniform vec2 resolution;
 uniform vec2 texelSize;
-
-uniform float dryLapse;
-
 uniform int upOrDown; // 0 = down     1 = up
 
 uniform vec3 view;    // Xpos  Ypos    Zoom

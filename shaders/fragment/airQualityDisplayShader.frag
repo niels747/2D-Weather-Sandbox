@@ -13,8 +13,6 @@ uniform sampler2D colorScalesTex;
 uniform vec2 resolution;
 uniform vec2 texelSize;
 
-uniform float dryLapse;
-
 uniform float displayVectorField;
 
 uniform vec3 view;   // Xpos  Ypos    Zoom

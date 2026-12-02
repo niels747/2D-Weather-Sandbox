@@ -25,7 +25,6 @@ float getInitialT(int y) { return initial_Tv[y / 4][y % 4]; }
 layout(location = 0) out vec4 base;
 layout(location = 2) out ivec4 wall;
 
-float dryLapse; // NOT USED needs to be declared for common.glsl
 vec2 resolution;
 #include "common.glsl"
 

@@ -6,7 +6,8 @@ precision highp isampler2D;
 #define deg2rad 0.0174533
 
 
-#define lightHeatingConst 0.000002   // how much a unit of IR or sunlight (W/m2) changes the temperature per iteration
+// #define lightHeatingConst 0.000002   // how much a unit of IR or sunlight (W/m2) changes the temperature per iteration
+#define lightHeatingConst 0.00000597 // real world value at 40m cell height and 0.288 s timestep
 
 #define standardSunBrightness 1250.; // W/m2
 
@@ -39,6 +40,13 @@ precision highp isampler2D;
 #define ALBEDO_INDUSTRIAL 0.08
 #define ALBEDO_RUNWAY 0.04
 #define ALBEDO_WATER 0.05
+
+#define CP_AIR 1012.0      // j kg K
+
+#define SURF_DEPTH 0.2     // how deep the effective surface thermal capacity is calculated (m)
+
+#define CP_DRYSOIL 1040000 // j m3 K
+
 
 // TEXTURE DESCRIPTIONS AND DEFINES
 

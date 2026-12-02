@@ -73,8 +73,12 @@ const corsUrl = 'https://my-cors-proxy.nielsdaemen747.workers.dev/?url='; // my 
 async function getSoundingGraphImgUrl(url)
 {
   try {
-    const response = await fetch(corsUrl + encodeURIComponent(url));
+    let urlWithCors = corsUrl + encodeURIComponent(url)
+    console.log(urlWithCors);
+    const response = await fetch(urlWithCors);
+
     const html = await response.text();
+    console.log(html);
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
     const img = doc.querySelectorAll('img')[0];
@@ -137,7 +141,7 @@ async function loadSounding(stationID, timeStamp)
   const soundingImgEl = document.getElementById('soundingPreview');
   soundingImgEl.src = SoundingGraphImgUrl;
 
-  // console.log(graphPageUrl, SoundingGraphImgUrl, tablePageUrl);
+  console.log(graphPageUrl, SoundingGraphImgUrl, tablePageUrl);
 
   return scrapeTableData(tablePageUrl);
 }
@@ -356,18 +360,18 @@ const guiControls_default = {
   dynamicWaterTemperature : true,
   landEvaporation : 0.00005,
   waterEvaporation : 0.0001,
-  evapHeat : 2.90,          //  Real: 2260 J/g
-  meltingHeat : 0.43,       //  Real:  334 J/g
-  condensationRate : 0.0050,
-  waterWeight : 0.25,       // 0.50
+  evapHeat : 1.2260,         //  Real: 2260 J/g
+  meltingHeat : 1.334,       //  Real:  334 J/g
+  condensationRate : 0.5000, // 0.0050
+  waterWeight : 0.25,        // 0.50
   inactiveDroplets : 0,
-  aboveZeroThreshold : 1.0, // PRECIPITATION
-  subZeroThreshold : 0.005, // 0.01
-  spawnChance : 0.00005,    // 30. 10 to 50
-  snowDensity : 0.2,        // 0.3
+  aboveZeroThreshold : 1.0,  // PRECIPITATION
+  subZeroThreshold : 0.005,  // 0.01
+  spawnChance : 0.00005,     // 30. 10 to 50
+  snowDensity : 0.2,         // 0.3
   fallSpeed : 0.0003,
-  growthRate0C : 0.0001,    // 0.0005
-  growthRate_30C : 0.001,   // 0.01
+  growthRate0C : 0.0001,     // 0.0005
+  growthRate_30C : 0.001,    // 0.01
   freezingRate : 0.01,
   meltingRate : 0.01,
   evapRate : 0.0008, // 0.0005
@@ -3917,7 +3921,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
         gl.uniform1f(gl.getUniformLocation(precipitationProgram, 'meltingHeat'), guiControls.meltingHeat);
       })
       .name('Melting Heat');
-    water_folder.add(guiControls, 'condensationRate', 0.001, 0.020, 0.001)
+    water_folder.add(guiControls, 'condensationRate', 0.001, 0.050, 0.001)
       .onChange(function() {
         gl.useProgram(advectionProgram);
         gl.uniform1f(gl.getUniformLocation(advectionProgram, 'condensationRate'), guiControls.condensationRate);
@@ -4953,8 +4957,19 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   // gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
+  dryLapse = (guiControls.simHeight * guiControls.dryLapseRate) / 1000.0; // total lapse rate from bottem to top of atmosphere
+
+  let globals = {dt : 0.288, cellHeight : cellHeight, dryLapse : dryLapse};
+
+  console.log(globals);
+
+  let globals_str = '';
+  for (const [key, value] of Object.entries(globals)) {
+    globals_str += `const float ${key} = ${value.toFixed(10)};\n`
+  }
+
   // load shaders
-  var commonSource = await loadSourceFile('shaders/common.glsl');
+  var commonSource = globals_str + (await loadSourceFile('shaders/common.glsl'));
   var commonDisplaySource = await loadSourceFile('shaders/commonDisplay.glsl');
 
   const simVertexShader = await loadShader('simShader.vert');
@@ -5697,8 +5712,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   var texelSizeX = 1.0 / sim_res_x;
   var texelSizeY = 1.0 / sim_res_y;
 
-  dryLapse = (guiControls.simHeight * guiControls.dryLapseRate) / 1000.0; // total lapse rate from bottem to top of atmosphere
-
 
   // generate sounding data for forcing in sim
 
@@ -5740,7 +5753,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.useProgram(setupProgram);
   gl.uniform2f(gl.getUniformLocation(setupProgram, 'texelSize'), texelSizeX, texelSizeY);
   gl.uniform2f(gl.getUniformLocation(setupProgram, 'resolution'), sim_res_x, sim_res_y);
-  gl.uniform1f(gl.getUniformLocation(setupProgram, 'dryLapse'), dryLapse);
   gl.uniform1f(gl.getUniformLocation(setupProgram, 'simHeight'), guiControls.simHeight);
 
   gl.uniform4fv(gl.getUniformLocation(setupProgram, 'initial_Tv'), initial_T);
@@ -5757,7 +5769,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   // gl.uniform1fv(
   // gl.getUniformLocation(advectionProgram, 'initial_T'), initial_T);
   gl.uniform4fv(gl.getUniformLocation(advectionProgram, 'initial_Tv'), initial_T);
-  gl.uniform1f(gl.getUniformLocation(advectionProgram, 'dryLapse'), dryLapse);
   gl.uniform1f(gl.getUniformLocation(advectionProgram, 'waterTemperature'),
                CtoK(guiControls.waterTemperature)); // can be changed by GUI input
 
@@ -5797,8 +5808,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
                guiControls.vorticity);              // can be changed by GUI input
   gl.uniform1f(gl.getUniformLocation(boundaryProgram, 'waterTemperature'),
                CtoK(guiControls.waterTemperature)); // can be changed by GUI input
-  gl.uniform1f(gl.getUniformLocation(boundaryProgram, 'dryLapse'), dryLapse);
-  // gl.uniform1fv(gl.getUniformLocation(boundaryProgram, 'initial_T'), initial_T);
+  //  gl.uniform1fv(gl.getUniformLocation(boundaryProgram, 'initial_T'), initial_T);
   gl.uniform4fv(gl.getUniformLocation(boundaryProgram, 'initial_Tv'), initial_T);
   gl.uniform1i(gl.getUniformLocation(boundaryProgram, 'allowCaves'), guiControls.allowCaves ? 1 : 0);
 
@@ -5823,7 +5833,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.uniform1i(gl.getUniformLocation(lightingProgram, 'waterTex'), 1);
   gl.uniform1i(gl.getUniformLocation(lightingProgram, 'wallTex'), 2);
   gl.uniform1i(gl.getUniformLocation(lightingProgram, 'lightTex'), 3);
-  gl.uniform1f(gl.getUniformLocation(lightingProgram, 'dryLapse'), dryLapse);
 
   // Display programs:
   gl.useProgram(temperatureDisplayProgram);
@@ -5832,7 +5841,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.uniform1i(gl.getUniformLocation(temperatureDisplayProgram, 'baseTex'), 0);
   gl.uniform1i(gl.getUniformLocation(temperatureDisplayProgram, 'wallTex'), 2);
   gl.uniform1i(gl.getUniformLocation(temperatureDisplayProgram, 'colorScalesTex'), 9);
-  gl.uniform1f(gl.getUniformLocation(temperatureDisplayProgram, 'dryLapse'), dryLapse);
 
   gl.useProgram(airQualityDisplayProgram);
   gl.uniform2f(gl.getUniformLocation(airQualityDisplayProgram, 'resolution'), sim_res_x, sim_res_y);
@@ -5841,7 +5849,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.uniform1i(gl.getUniformLocation(airQualityDisplayProgram, 'waterTex'), 1);
   gl.uniform1i(gl.getUniformLocation(airQualityDisplayProgram, 'wallTex'), 2);
   gl.uniform1i(gl.getUniformLocation(airQualityDisplayProgram, 'colorScalesTex'), 9);
-  gl.uniform1f(gl.getUniformLocation(airQualityDisplayProgram, 'dryLapse'), dryLapse);
 
   gl.useProgram(humidityDisplayProgram);
   gl.uniform2f(gl.getUniformLocation(humidityDisplayProgram, 'resolution'), sim_res_x, sim_res_y);
@@ -5850,7 +5857,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.uniform1i(gl.getUniformLocation(humidityDisplayProgram, 'waterTex'), 1);
   gl.uniform1i(gl.getUniformLocation(humidityDisplayProgram, 'wallTex'), 2);
   gl.uniform1i(gl.getUniformLocation(humidityDisplayProgram, 'colorScalesTex'), 9);
-  gl.uniform1f(gl.getUniformLocation(humidityDisplayProgram, 'dryLapse'), dryLapse);
 
   gl.useProgram(precipDisplayProgram);
   gl.uniform2f(gl.getUniformLocation(precipDisplayProgram, 'resolution'), sim_res_x, sim_res_y);
@@ -5889,8 +5895,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.uniform1i(gl.getUniformLocation(realisticDisplayProgram, 'lightningTex'), 7);
   gl.uniform1i(gl.getUniformLocation(realisticDisplayProgram, 'lightningDataTex'), 8);
   gl.uniform1i(gl.getUniformLocation(realisticDisplayProgram, 'ambientLightTex'), 9);
-  gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'dryLapse'), dryLapse);
-  gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'cellHeight'), cellHeight);
+  //  gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'cellHeight'), cellHeight);
 
   gl.useProgram(precipitationProgram);
   gl.uniform1i(gl.getUniformLocation(precipitationProgram, 'baseTex'), 0);
@@ -5898,7 +5903,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.uniform1i(gl.getUniformLocation(precipitationProgram, 'lightningDataTex'), 2);
   gl.uniform2f(gl.getUniformLocation(precipitationProgram, 'resolution'), sim_res_x, sim_res_y);
   gl.uniform2f(gl.getUniformLocation(precipitationProgram, 'texelSize'), texelSizeX, texelSizeY);
-  gl.uniform1f(gl.getUniformLocation(precipitationProgram, 'dryLapse'), dryLapse);
   gl.useProgram(IRtempDisplayProgram);
   gl.uniform2f(gl.getUniformLocation(IRtempDisplayProgram, 'resolution'), sim_res_x, sim_res_y);
   gl.uniform2f(gl.getUniformLocation(IRtempDisplayProgram, 'texelSize'), texelSizeX, texelSizeY);
