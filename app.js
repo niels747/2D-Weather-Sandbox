@@ -231,63 +231,71 @@ function createPresetSelect()
 }
 
 const soundingStations = {
-  'Andoya' : {id : 1010, lat : 69.1144},
-  'Lapland' : {id : 2836, lat : 67.4160},
-  'Iceland' : {id : 4018, lat : 64.9631},
-  'Trondheim' : {id : 1241, lat : 63.4305},
-  'Helsinki' : {id : 2963, lat : 60.1699},
-  'Stavanger' : {id : 1415, lat : 58.9700},
-  'Gotland' : {id : 2591, lat : 57.6359},
-  'North Sea' : {id : 1400, lat : 56.5333},
-  'Moscow' : {id : 27730, lat : 55.7558},
-  'Gdańsk' : {id : 12120, lat : 54.3520},
-  'Greifswald' : {id : 10184, lat : 54.0833},
-  'Norderney' : {id : 10113, lat : 53.7000},
-  'Hamburg' : {id : 10035, lat : 53.5507},
-  'Nottingham' : {id : 3354, lat : 52.9500},
-  'Bergen(DE)' : {id : 10238, lat : 52.8092},
-  'Meppen' : {id : 10304, lat : 52.7928},
-  'Berlin' : {id : 10393, lat : 52.5235},
-  'Warsaw' : {id : 12374, lat : 52.2297},
-  'De Bilt' : {id : 6260, lat : 52.1085},
-  'Essen' : {id : 10410, lat : 51.4556},
-  'Wroclaw' : {id : 12425, lat : 51.1079},
-  'Brussels' : {id : 6458, lat : 50.8371},
-  'Meiningen' : {id : 10548, lat : 50.5678},
-  'Kraków' : {id : 12575, lat : 50.0647},
-  'Idar-Oberstein' : {id : 10618, lat : 49.7167},
-  'Nuremberg' : {id : 10771, lat : 49.4521},
-  'Paris' : {id : 7145, lat : 48.8567},
-  'Stuttgart' : {id : 10739, lat : 48.7758},
-  'Brest' : {id : 7110, lat : 48.3900},
-  'Vienna' : {id : 11035, lat : 48.2092},
-  'Altenstadt' : {id : 10954, lat : 48.3556},
-  'Munich' : {id : 10868, lat : 48.1333},
-  'peißenberg' : {id : 10962, lat : 47.7975},
-  'Insbruck' : {id : 11120, lat : 47.2692},
-  'Bern' : {id : 6610, lat : 46.9480},
-  'Udine' : {id : 16045, lat : 46.0713},
-  'Zagreb' : {id : 14240, lat : 45.8150},
-  'Milan' : {id : 16064, lat : 45.4642},
-  'Bordeaux' : {id : 7510, lat : 44.8378},
-  'Bologna' : {id : 16144, lat : 44.4968},
-  'Bucharest' : {id : 15420, lat : 44.4268},
-  'Cuneo' : {id : 16113, lat : 44.3843},
-  'Zadar' : {id : 14430, lat : 44.1194},
-  'Montpellier' : {id : 7645, lat : 43.6119},
-  'Barcelona' : {id : 8190, lat : 41.3851},
-  'Ajaccio' : {id : 7761, lat : 41.9192},
-  'Rome' : {id : 16245, lat : 41.9028},
-  'Istanbul' : {id : 17064, lat : 41.0082},
-  'Madrid' : {id : 8221, lat : 40.4168},
-  'Sardinia' : {id : 16546, lat : 40.1209},
-  'Lisbon' : {id : 8536, lat : 38.7223},
-  'Athens' : {id : 16716, lat : 37.9792},
-  'Sicily' : {id : 16429, lat : 37.6000},
-  'Krete' : {id : 16754, lat : 35.2401},
-  'Cyprus' : {id : 17607, lat : 35.1264},
-  'Palestine' : {id : 40179, lat : 32.0853},
-  'Cairo' : {id : 62378, lat : 30.0444},
+  'Andoya - Norway' : {id : 1010, lat : 69.1},
+  'Lapland - Finland' : {id : 2836, lat : 67.4},
+  'Reykjavík (Keflavík) - Iceland' : {id : 4018, lat : 64.9},
+  'Trondheim (Ørland) - Norway' : {id : 1241, lat : 63.4},
+  'Helsinki (Jokioinen) - Finland' : {id : 2963, lat : 60.1},
+  'Stavanger - Norway' : {id : 1415, lat : 58.9},
+  'Gotland - Sweden' : {id : 2591, lat : 57.6},
+  'North Sea (ekofisk) - Norway' : {id : 1400, lat : 56.5},
+  'Moscow (Ryazan) - Russia' : {id : 27730, lat : 55.7},
+  'Flensburg (Schleswig) - Germany' : {id : 10035, lat : 54.5},
+  'Gdańsk (Łeba) - Poland' : {id : 12120, lat : 54.3},
+  'Greifswald - Germany' : {id : 10184, lat : 54.0},
+  'Norderney - Germany' : {id : 10113, lat : 53.7},
+  'Nottingham - UK' : {id : 3354, lat : 52.9},
+  'Hanover (Bergen) - Germany' : {id : 10238, lat : 52.8},
+  'Meppen - Germany' : {id : 10304, lat : 52.7},
+  'Berlin - Germany' : {id : 10393, lat : 52.5},
+  'Warsaw (Legionowo) - Poland' : {id : 12374, lat : 52.2},
+  'Utrecht (De Bilt) - Netherlands' : {id : 6260, lat : 52.1},
+  'Essen - Germany' : {id : 10410, lat : 51.4},
+  'Wroclaw - Poland' : {id : 12425, lat : 51.1},
+  'Brussels - Belgium' : {id : 6458, lat : 50.8},
+  'Meiningen - Germany' : {id : 10548, lat : 50.5},
+  'Kraków (Tarnów) - Poland' : {id : 12575, lat : 50.0},
+  'Idar-Oberstein - Germany' : {id : 10618, lat : 49.7},
+  'Nuremberg - Germany' : {id : 10771, lat : 49.4},
+  'Paris (Trappes) - France' : {id : 7145, lat : 48.8},
+  'Stuttgart - Germany' : {id : 10739, lat : 48.7},
+  'Brest - France' : {id : 7110, lat : 48.3},
+  'Vienna - Austria' : {id : 11035, lat : 48.2},
+  'Munich - Germany' : {id : 10868, lat : 48.1},
+  'Shongau (Altenstadt) - Germany' : {id : 10954, lat : 48.3},
+  'Shongau (Hohenpeißenberg) - Germany' : {id : 10962, lat : 47.7},
+  'Insbruck - Austria' : {id : 11120, lat : 47.2},
+  'Lac de Neuchâtel (Payerne) - Switserland' : {id : 6610, lat : 46.9},
+  'Udine - Italy' : {id : 16045, lat : 46.0},
+  'Zagreb - Croatia' : {id : 14240, lat : 45.8},
+  'Milan - Italy' : {id : 16064, lat : 45.4},
+  'Bordeaux - France' : {id : 7510, lat : 44.8},
+  'Bologna - Italy' : {id : 16144, lat : 44.4},
+  'Bucharest - Romania' : {id : 15420, lat : 44.4},
+  'Cuneo - Italy' : {id : 16113, lat : 44.3},
+  'Zadar - Croatia' : {id : 14430, lat : 44.1},
+  'Montpellier (Nîmes) - France' : {id : 7645, lat : 43.6},
+  'Barcelona - Spain' : {id : 8190, lat : 41.3},
+  'Corsica (Ajaccio) - France' : {id : 7761, lat : 41.9},
+  'Rome (Pratica di Mare) - Italy' : {id : 16245, lat : 41.9},
+  'Istanbul - Türkiye' : {id : 17064, lat : 41.0},
+  'Sardinia (Decimomannu) - Italy' : {id : 16546, lat : 40.5},
+  'Madrid - Spain' : {id : 8221, lat : 40.4168},
+  'Mallorca - Spain' : {id : 8302, lat : 40.4},
+  'Lecce - Italy' : {id : 16332, lat : 40.3},
+  'Lisbon - Portugal' : {id : 8536, lat : 38.7},
+  'Murcia - Spain' : {id : 8430, lat : 38.0},
+  'Athens - Greece' : {id : 16716, lat : 37.9},
+  'Huelva - Spain' : {id : 8383, lat : 37.2},
+  'Sicily (Trapani) - Italy' : {id : 16429, lat : 37.6},
+  'Tunis - Tunesia' : {id : 60715, lat : 36.8},
+  'Algiers (Dar El Beïda) - Algeria' : {id : 60390, lat : 36.7},
+  'Tozeur - Tunesia' : {id : 60760, lat : 33.9},
+  'Krete - Greece' : {id : 16754, lat : 35.2},
+  'Nicosia (athalassa) - Cyprus' : {id : 17607, lat : 35.1},
+  'Jaffa - Palestine' : {id : 40179, lat : 32.0},
+  'Cairo - Egypt' : {id : 62378, lat : 30.0},
+  'Tabuk - Saudi Arabia' : {id : 40375, lat : 28.4},
 };
 
 function createStationSelect()
@@ -396,6 +404,7 @@ const guiControls_default = {
   allowCaves : true,
   showGraph : false,
   realDewPoint : false, // show real dew point in graph, instead of dew point with cloud water included
+  smoothColorScales : true,
   enablePrecipitation : true,
   showDrops : false,
   paused : false,
@@ -1837,8 +1846,8 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
     {
       this.tarZoom *= 1.0 + change;
 
-      let minZoom = 0.5;
-      let maxZoom = 35.0 * sim_aspect;
+      let minZoom = 0.1;
+      let maxZoom = 55.0 * sim_aspect;
 
       if (this.tarZoom > maxZoom) {
         this.tarZoom = maxZoom;
@@ -1855,10 +1864,10 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
     {
       this.tarXpos += change;
       if (!this.wrapHorizontally)
-        this.tarXpos = clamp(this.tarXpos, -0.99, 0.99);
+        this.tarXpos = clamp(this.tarXpos, -4.99, 4.99);
     }
 
-    changeViewYpos(change) { this.tarYpos = clamp(this.tarYpos + change, -2.50, 0.50); }
+    changeViewYpos(change) { this.tarYpos = clamp(this.tarYpos + change, -20.50, 20.50); }
 
     zoomAtMousePos(delta)
     {
@@ -2954,10 +2963,10 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
 
         let angleToCm = pos.angle();      // angle to center of mass
 
-                                          // console.log(F);
+        // console.log(F);
         F.rotate(-angleToCm); // make force vector perpendicular to vector to center off mass
 
-                              // console.log('After rotating ', F, angleToCm * radToDeg);
+        // console.log('After rotating ', F, angleToCm * radToDeg);
 
         let torque = -F.y * pos.mag(); // if force perpendicular to vector from center, mult by dist from center
         this.aVel += torque / this.I;
@@ -3700,6 +3709,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
     guiControls = JSON.parse(strGuiControls); // load settings object
 
     guiControls.tool = 'TOOL_NONE';
+    guiControls.paused = true; // start paused
 
     cam.wrapHorizontally = guiControls.wrapHorizontally;
     cam.smooth = guiControls.SmoothCam;
@@ -4063,7 +4073,11 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
     display_folder.add(guiControls, 'showGraph').onChange(hideOrShowGraph).name('Show Sounding Graph').listen();
     display_folder.add(guiControls, 'showDrops').name('Show Droplets').listen();
     display_folder.add(guiControls, 'realDewPoint').name('Show Real Dew Point');
-
+    display_folder.add(guiControls, 'smoothColorScales').name('Smooth Color Scales').onChange(function() {
+      gl.bindTexture(gl.TEXTURE_2D, colorScalesTexture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, guiControls.smoothColorScales ? gl.LINEAR : gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, guiControls.smoothColorScales ? gl.LINEAR : gl.NEAREST);
+    });
 
     display_folder.add(guiControls, 'twelveHourClock').name('12-hour clock');
 
@@ -5618,7 +5632,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);            // CLAMP_TO_EDGE
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);            // REPEAT
-                                                                                   // NEAREST_MIPMAP_LINEAR create weird effects
+  // NEAREST_MIPMAP_LINEAR create weird effects
 
   imgElement = await loadImage('resources/img/A380_R.png');
 
@@ -5655,7 +5669,6 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
 
   gl.bindTexture(gl.TEXTURE_2D, colorScalesTexture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, imgElement.width, imgElement.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, imgElement);
-  // gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); // horizontal
@@ -5908,6 +5921,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.uniform2f(gl.getUniformLocation(IRtempDisplayProgram, 'texelSize'), texelSizeX, texelSizeY);
   gl.uniform1i(gl.getUniformLocation(IRtempDisplayProgram, 'lightTex'), 0);
   gl.uniform1i(gl.getUniformLocation(IRtempDisplayProgram, 'wallTex'), 2);
+  gl.uniform1i(gl.getUniformLocation(IRtempDisplayProgram, 'colorScalesTex'), 9);
 
   gl.useProgram(postProcessingProgram);
   gl.uniform1i(gl.getUniformLocation(postProcessingProgram, 'hdrTex'), 0);

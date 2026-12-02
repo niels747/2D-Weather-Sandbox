@@ -69,7 +69,7 @@ void main()
 
   float actualTempChange = 0.0, realTemp;
 
-  if (wall[DISTANCE] != 0) { // not wall
+  if (wall[DISTANCE] != 0 || wall[TYPE] == WALLTYPE_WATER) { // not wall, except water
 
     vec4 cellX0Y0 = texture(baseTex, texCoord);
     vec4 cellXmY0 = texture(baseTex, texCoordXmY0);
@@ -89,46 +89,117 @@ void main()
 
     // ADVECT AIR:
 
-    base[VX] = bilerp(baseTex, fragCoord - velAtVx).x;
-    base[VY] = bilerp(baseTex, fragCoord - velAtVy).y;
+    base[VX] = bilerp(baseTex, fragCoord - velAtVx)[VX];
+    base[VY] = bilerp(baseTex, fragCoord - velAtVy)[VY];
 
-    base[PRESSURE] = bilerpWall(baseTex, wallTex, fragCoord - velAtP)[PRESSURE];
-    base[TEMPERATURE] = bilerpWall(baseTex, wallTex, fragCoord - velAtP)[TEMPERATURE];
+    if (wall[DISTANCE] == 0 && wall[TYPE] == WALLTYPE_WATER) { // advect water
 
-    water.xyw = bilerpWall(waterTex, wallTex, fragCoord - velAtP).xyw; // centered
+      vec2 vel = cellX0Y0.xy;
+      // simple
+      // base[VX] = bilerp(baseTex, fragCoord - vel)[VX];
+      // base[VY] = bilerp(baseTex, fragCoord - vel)[VY];
 
-                                                                       //   water.z = bilerpWall(waterTex, wallTex, fragCoord + vec2(0.0, +0.01)).z;
-    // // precipitation visualization
-    water[PRECIPITATION] = bilerpWall(waterTex, wallTex, fragCoord - velAtP + vec2(0, 0.05))[PRECIPITATION]; // precipitation visualization advected with flow, and downward
+      base.xy = bilerpWallWater(baseTex, wallTex, fragCoord - velAtP).xy;
 
-    // vec2 backTracedPos = fragCoord - velAtP; // advect / flow
+      base[PRESSURE] = bilerpWallWater(baseTex, wallTex, fragCoord - velAtP)[PRESSURE];
+      base[TEMPERATURE] = bilerpWallWater(baseTex, wallTex, fragCoord - velAtP)[TEMPERATURE];
 
-    // vec2 backTracedPos = texCoord; // no flow
+      // correct?
+      // base[VX] = bilerp(baseTex, fragCoord - velAtVx)[VX];
+      // base[VY] = bilerp(baseTex, fragCoord - velAtVy)[VY];
+      // base[PRESSURE] = bilerpWallWater(baseTex, wallTex, fragCoord - velAtP)[PRESSURE];
+      // base[TEMPERATURE] = bilerpWallWater(baseTex, wallTex, fragCoord - velAtP)[TEMPERATURE];
 
-    // water.xy = bilerp(waterTex, backTracedPos).xy;
+      // base.xy *= 0.95;
 
-    realTemp = potentialToRealT(base[TEMPERATURE]);
+    } else { // air
+
+      base[PRESSURE] = bilerpWall(baseTex, wallTex, fragCoord - velAtP)[PRESSURE];
+      base[TEMPERATURE] = bilerpWall(baseTex, wallTex, fragCoord - velAtP)[TEMPERATURE];
+
+      water.xyw = bilerpWall(waterTex, wallTex, fragCoord - velAtP).xyw; // centered
+
+      //   water.z = bilerpWall(waterTex, wallTex, fragCoord + vec2(0.0, +0.01)).z;
+      // // precipitation visualization
+      water[PRECIPITATION] = bilerpWall(waterTex, wallTex, fragCoord - velAtP + vec2(0, 0.05))[PRECIPITATION]; // precipitation visualization advected with flow, and downward
+
+      // vec2 backTracedPos = fragCoord - velAtP; // advect / flow
+
+      // vec2 backTracedPos = texCoord; // no flow
+
+      // water.xy = bilerp(waterTex, backTracedPos).xy;
+
+      realTemp = potentialToRealT(base[TEMPERATURE]);
 
 
-    //  float excessWater = max(water[TOTAL] - maxWater(realTemp), 0.0); // calculate the amount of extra water beyond 100% rel hum, including both vapor and cloud water
-    float excessWater = water[TOTAL] - maxWater(realTemp);
+      //  float excessWater = max(water[TOTAL] - maxWater(realTemp), 0.0); // calculate the amount of extra water beyond 100% rel hum, including both vapor and cloud water
+      float excessWater = water[TOTAL] - maxWater(realTemp);
 
-    float overSaturation = excessWater - water[CLOUD]; // amount of water vapor that should condence, but hasn't yet
+      float overSaturation = excessWater - water[CLOUD]; // amount of water vapor that should condence, but hasn't yet
 
-    float condensation;
+      float condensation;
 
-    if (overSaturation < 0.) {                          // evaporation
-      condensation = overSaturation * 0.20;             // evaporation is rapid
-    } else {                                            // condensation
-      condensation = overSaturation * condensationRate; // 0.002 0.25 amount of the oversaturated water vapor that slowly condences
+      if (overSaturation < 0.) {                          // evaporation
+        condensation = overSaturation * 0.20;             // evaporation is rapid
+      } else {                                            // condensation
+        condensation = overSaturation * condensationRate; // 0.002 0.25 amount of the oversaturated water vapor that slowly condences
+      }
+      condensation = max(condensation, -water[CLOUD]);    // Prevent cloudwater from going negative
+
+      const float airDens = 1.2;                          // kg / m3
+      const float airHeatCap = 1012.0;                    // j kg K
+      float realEvapH = 2260. / airHeatCap;               // j / g
+
+      float dT = condensation * realEvapH * 1.0;          // how much that water phase change would change the temperature
+      base[TEMPERATURE] += dT;
+      realTemp += dT;
+      water[CLOUD] += condensation;
+
+
+      // Radiative cooling and heating effects
+
+      if (texCoord.y > globalEffectsStartAlt && texCoord.y < globalEffectsEndAlt) {
+        water[TOTAL] -= clamp(globalDrying, 0., max(water[TOTAL] - maxWater(max(realTemp - 20.0, CtoK(-80.))), 0.)); // only dry down to a dew point 20 C below the temperature
+
+        base[TEMPERATURE] += globalHeating;
+
+
+        // apply real sounding
+
+        int soundingArrayindex = int(texCoord.y * (1.0 / texelSize.y));
+
+        float Tdiff = base[TEMPERATURE] - getRealWorldSounding_T(soundingArrayindex);
+        base[TEMPERATURE] -= Tdiff * 0.001 * soundingForcing;
+
+
+        float Wdiff = water[TOTAL] - getRealWorldSounding_W(soundingArrayindex);
+        water[TOTAL] -= Wdiff * 0.001 * soundingForcing;
+
+        base.xy *= 1.0 - map_rangeC(soundingForcing, 0.1, 1.0, 0.0, 0.001); // drag to stabilize with high forcing
+
+        float velDiff = base[VX] - getRealWorldSounding_Vel(soundingArrayindex);
+        base[VX] -= velDiff * map_rangeC(soundingForcing, 0.9, 1.0, 0.0, 0.001);
+
+
+        // if (texCoord.y > 0.93) {
+        //   base[TEMPERATURE] -= (KtoC(realTemp) - -55.0) * 0.0005; // tropopause temperature stabilization
+        //   water[TOTAL] -= (water[TOTAL] - 0.0125) * 0.0001;       // keep stratosphere dew point around -80C
+        // }
+      }
+
+      // water[0] -= max(water[1] - 0.1, 0.0) * 0.0001; // Precipitation effect
+      // drying !
+
+
+      water[TOTAL] = max(water[TOTAL], 0.0);   // prevent water from going negative
     }
-    condensation = max(condensation, -water[CLOUD]);    // Prevent cloudwater from going negative
+  } else {                                     // this is wall
 
-    const float airDens = 1.2;                          // kg / m3
-    const float airHeatCap = 1012.0;                    // j kg K
-    float realEvapH = 2260. / airHeatCap;               // j / g
+    const float airDens = 1.2;                 // kg / m3
+    const float airHeatCap = 1012.0;           // j kg K
+    float realEvapH = 2260. / airHeatCap;      // j / g
 
-    float dT = condensation * realEvapH * 1.0;          // how much that water phase change would change the temperature
+    float dT = condensation * realEvapH * 1.0; // how much that water phase change would change the temperature
     base[TEMPERATURE] += dT;
     realTemp += dT;
     water[CLOUD] += condensation;
@@ -170,10 +241,11 @@ void main()
 
 
     water[TOTAL] = max(water[TOTAL], 0.0); // prevent water from going negative
+  }
+  else
+  {                                    // this is wall
 
-  } else {                                 // this is wall
-
-    base = texture(baseTex, texCoord);     // pass trough
+    base = texture(baseTex, texCoord); // pass trough
 
     water = texture(waterTex, texCoord);
 
@@ -242,11 +314,13 @@ void main()
   }
 
   if (inBrush) {
-    if (userInputType == 1) {                                              // temperature
-      base[3] += userInputValues[BRUSH_INTENSITY];
-      if (wall[TYPE] == 2 && wall[DISTANCE] == 0)                          // water wall
-        base[3] = clamp(base[TEMPERATURE], CtoK(0.0), CtoK(maxWaterTemp)); // limit water temperature range
-    } else if (userInputType == 2) {                                       // water
+    if (userInputType == 1) { // temperature
+
+      if (wall[TYPE] == WALLTYPE_WATER && wall[DISTANCE] == 0 && texture(wallTex, texCoordX0Ym)[TYPE] != WALLTYPE_WATER)
+        base[TEMPERATURE] = clamp(base[TEMPERATURE], CtoK(0.0), CtoK(maxWaterTemp)) + 0.1;
+      else
+        base[TEMPERATURE] += userInputValues[BRUSH_INTENSITY];
+    } else if (userInputType == 2) { // water
 
 
       //     if ()

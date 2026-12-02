@@ -354,7 +354,7 @@ void main()
         }
         // nobreak!
       case WALLTYPE_URBAN:
-        water[SMOKE] += 0.000002; // Urban produces smog
+        water[SMOKE] += 0.000003; // Urban produces smog
         // nobreak!
       case WALLTYPE_LAND:
         if (wall[VERT_DISTANCE] <= wallVerticalInfluence) {
@@ -381,20 +381,28 @@ void main()
         break;
       }
     }
-  } else {                                                                 // this is wall
+  } else {                                                                      // this is wall
 
-    wall[VERT_DISTANCE] = wallX0Yp[VERT_DISTANCE] - 1;                     // height below ground is counted
+    wall[VERT_DISTANCE] = wallX0Yp[VERT_DISTANCE] - 1;                          // height below ground is counted
 
-    if (wall[VERT_DISTANCE] < 0) {                                         // below surface
-      water.ba = texture(waterTex, texCoordX0Yp).ba;                       // soil moisture and snow is copied from above
-      wall[VEGETATION] = wallX0Yp[VEGETATION];                             // vegetation is copied from above
+    if (wall[VERT_DISTANCE] < 0) {                                              // below surface
 
-      if (wallX0Yp[DISTANCE] == 0) {                                       // if above is wall
-        if (wallX0Yp[TYPE] != WALLTYPE_WATER) {                            // above is not water
-          wall[TYPE] = wallX0Yp[TYPE];                                     // copy walltype from above
-        } else if (wall[TYPE] == WALLTYPE_WATER) {                         // this is water
-                                                                           //   wall[TYPE] = wallX0Yp[TYPE];                                     // land can't be over water. copy walltype from above
-          base[TEMPERATURE] = texture(baseTex, texCoordX0Yp)[TEMPERATURE]; // copy water temperature from above
+      if (wall[TYPE] == WALLTYPE_WATER) {                                       // water buoyancy
+        const float T_norm = 290.0;                                             // reference temperature in Kelvin
+        const float g = 0.50;                                                   // 0.20
+        float accel = (g * (base[TEMPERATURE] - T_norm) / T_norm) / cellHeight; // m/s²
+        base[VY] += accel;
+      }
+
+      water.ba = texture(waterTex, texCoordX0Yp).ba; // soil moisture and snow is copied from above
+      wall[VEGETATION] = wallX0Yp[VEGETATION];       // vegetation is copied from above
+
+      if (wallX0Yp[DISTANCE] == 0) {                 // if above is wall
+        if (wallX0Yp[TYPE] != WALLTYPE_WATER) {      // above is not water
+          wall[TYPE] = wallX0Yp[TYPE];               // copy walltype from above
+        } else if (wall[TYPE] == WALLTYPE_WATER) {   // this is water
+                                                     //   wall[TYPE] = wallX0Yp[TYPE];                                     // land can't be over water. copy walltype from above
+          //  base[TEMPERATURE] = texture(baseTex, texCoordX0Yp)[TEMPERATURE]; // copy water temperature from above
         }
       }
 
@@ -486,13 +494,16 @@ void main()
         break;
       case WALLTYPE_WATER:
 
-        const float waterTempUpdateInterval = 20.0; // Update less often but with bigger value to reduce rounding error
+        const float waterTempUpdateInterval = 100.0; // Update less often but with bigger value to reduce rounding error
 
         if (dynamicWaterTemperature >= 1.0 && mod(iterNum, waterTempUpdateInterval) < 0.5) {
 
           // average out temperature
           float numNeighbors = 0.;
           float totalNeighborTemp = 0.0;
+
+          vec4 baseX0Yp = texture(baseTex, texCoordX0Yp);
+          base[VX] += baseX0Yp[VX] * 0.02;        // water is pushed by wind above it
 
           if (wallXmY0[TYPE] == WALLTYPE_WATER) { // left is water
             totalNeighborTemp += texture(baseTex, texCoordXmY0)[TEMPERATURE];

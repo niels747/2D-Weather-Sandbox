@@ -43,7 +43,7 @@ void main()
     case WALLTYPE_WATER:
       int palletteIndex = int(map_range(KtoC(base[3]), -26. - 2., 30., 0., 29.));
       palletteIndex = clamp(palletteIndex, 0, 29);
-      fragmentColor = vec4(tempColorPalette[palletteIndex], 1.0);
+      // fragmentColor = vec4(tempColorPalette[palletteIndex], 1.0);
       break;
     case WALLTYPE_FIRE:
       fragmentColor = vec4(1.0, 0.5, 0.0, 1.);

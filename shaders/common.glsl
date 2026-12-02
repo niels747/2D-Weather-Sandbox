@@ -11,11 +11,11 @@ precision highp isampler2D;
 
 #define standardSunBrightness 1250.; // W/m2
 
-#define maxWaterTemp 40.0
+#define maxWaterTemp 50.0
 
 #define waterHeatExchangeRate 0.0002
 
-#define waterHeatCapacity 50.0     // as multiple of airs heat capacity
+#define waterHeatCapacity 10.0     // as multiple of airs heat capacity
 
 #define fullGreenSoilMoisture 50.0 // level of soil moisture where vegetation reaches the greenest color
 
@@ -235,15 +235,23 @@ vec4 bilerpWall(sampler2D tex, isampler2D wallTex,
   vec2 ipos = vec2(floor(st));
   vec2 fpos = fract(st);
 
-  vec4 a = texture(tex, (ipos + vec2(0.5, 0.5)) / resolution);
-  vec4 b = texture(tex, (ipos + vec2(1.5, 0.5)) / resolution);
-  vec4 c = texture(tex, (ipos + vec2(0.5, 1.5)) / resolution);
-  vec4 d = texture(tex, (ipos + vec2(1.5, 1.5)) / resolution);
+  // A B
+  // C D
 
-  ivec4 wa = texture(wallTex, (ipos + vec2(0.5, 0.5)) / resolution);
-  ivec4 wb = texture(wallTex, (ipos + vec2(1.5, 0.5)) / resolution);
-  ivec4 wc = texture(wallTex, (ipos + vec2(0.5, 1.5)) / resolution);
-  ivec4 wd = texture(wallTex, (ipos + vec2(1.5, 1.5)) / resolution);
+  vec2 posA = (ipos + vec2(0.5, 0.5)) / resolution;
+  vec2 posB = (ipos + vec2(1.5, 0.5)) / resolution;
+  vec2 posC = (ipos + vec2(0.5, 1.5)) / resolution;
+  vec2 posD = (ipos + vec2(1.5, 1.5)) / resolution;
+
+  vec4 a = texture(tex, posA);
+  vec4 b = texture(tex, posB);
+  vec4 c = texture(tex, posC);
+  vec4 d = texture(tex, posD);
+
+  ivec4 wa = texture(wallTex, posA);
+  ivec4 wb = texture(wallTex, posB);
+  ivec4 wc = texture(wallTex, posC);
+  ivec4 wd = texture(wallTex, posD);
 
   float mixAB = fpos.x;
   float mixCD = fpos.x;
@@ -259,9 +267,58 @@ vec4 bilerpWall(sampler2D tex, isampler2D wallTex,
   else if (wd[DISTANCE] == 0)
     mixCD = 0.;
 
-  if (wa[DISTANCE] == 0 && wb[1] == 0)
+  if (wa[DISTANCE] == 0 && wb[DISTANCE] == 0)
     mixAB_CD = 1.;
   else if (wc[DISTANCE] == 0 && wd[DISTANCE] == 0)
+    mixAB_CD = 0.;
+
+  return mix(mix(a, b, mixAB), mix(c, d, mixCD), mixAB_CD);
+}
+
+
+vec4 bilerpWallWater(sampler2D tex, isampler2D wallTex,
+                     vec2 pos) // // sample from water cells only
+{
+  vec2 st = pos - 0.5;         // calc pixel coordinats
+
+  vec2 ipos = vec2(floor(st));
+  vec2 fpos = fract(st);
+
+  // A B
+  // C D
+
+  vec2 posA = (ipos + vec2(0.5, 0.5)) / resolution;
+  vec2 posB = (ipos + vec2(1.5, 0.5)) / resolution;
+  vec2 posC = (ipos + vec2(0.5, 1.5)) / resolution;
+  vec2 posD = (ipos + vec2(1.5, 1.5)) / resolution;
+
+  vec4 a = texture(tex, posA);
+  vec4 b = texture(tex, posB);
+  vec4 c = texture(tex, posC);
+  vec4 d = texture(tex, posD);
+
+  ivec4 wa = texture(wallTex, posA);
+  ivec4 wb = texture(wallTex, posB);
+  ivec4 wc = texture(wallTex, posC);
+  ivec4 wd = texture(wallTex, posD);
+
+  float mixAB = fpos.x;
+  float mixCD = fpos.x;
+  float mixAB_CD = fpos.y;
+
+  if (!(wa[DISTANCE] == 0 && wa[TYPE] == WALLTYPE_WATER))
+    mixAB = 1.;
+  else if (!(wb[DISTANCE] == 0 && wb[TYPE] == WALLTYPE_WATER))
+    mixAB = 0.;
+
+  if (!(wc[DISTANCE] == 0 && wc[TYPE] == WALLTYPE_WATER))
+    mixCD = 1.;
+  else if (!(wd[DISTANCE] == 0 && wd[TYPE] == WALLTYPE_WATER))
+    mixCD = 0.;
+
+  if (!(wa[DISTANCE] == 0 && wa[TYPE] == WALLTYPE_WATER) && !(wb[DISTANCE] == 0 && wb[TYPE] == WALLTYPE_WATER))
+    mixAB_CD = 1.;
+  else if (!(wc[DISTANCE] == 0 && wc[TYPE] == WALLTYPE_WATER) && !(wd[DISTANCE] == 0 && wd[TYPE] == WALLTYPE_WATER))
     mixAB_CD = 0.;
 
   return mix(mix(a, b, mixAB), mix(c, d, mixCD), mixAB_CD);
