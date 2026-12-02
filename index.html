@@ -8,6 +8,7 @@
     <script type="text/javascript" src="libraries/pako.min.js"></script>
     <script type="text/javascript" src="libraries/chart.js"></script>
     <script type="text/javascript" src="libraries/chartjs-adapter-date-fns.js"></script>
+    <script type="text/javascript" src="soundings.js"></script>
     <script type="text/javascript" src="app.js"></script>
     <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
     <style>
@@ -289,12 +290,14 @@
 
         <p style="margin-top: 50px;"></p>
 
-        <div style="width: 100%; height: 500px;">
+        <div style="width: 100%; height: 650px;">
             <div style="float: left; margin-right: 100px;">
                 <div>
                     Preset:<select id="presetSelect" style="margin: 10px;"></select>
                 </div>
                 <div>
+                    <input type="search" id="stationSearch" placeholder="Search station..." size="16" />
+                    <select id="countrySelect"></select>
                     <select id="stationSelect"></select>
                     <input type="date" id="datePicker" value="2025-07-24" min="2010-01-01"
                         onchange="prepareSounding();" />
@@ -305,11 +308,19 @@
                         <option value="12" selected>12H</option>
                         <option value="18">18H</option>
                     </select>
-                    <p>Select a real world sounding to use as forcing in the simulation</p>
+                    <label
+                        title="Uses 1-second DWD data for German stations. This can download up to ~120 MB per sounding and take a minute.">
+                        <input type="checkbox" id="highResToggle" onchange="prepareSounding();" />
+                        High res (large downloads)
+                    </label>
+                    <p>Load a real world sounding to set the atmosphere in a new simulation, or use to as forcing in an
+                        existing simulation</p>
                 </div>
             </div>
-            <img style="float: left; height: 500px;" id="soundingPreview"
-                alt="Sounding not available, Please select a different time.">
+            <div style="float: left;">
+                <canvas id="soundingPreview" width="500" height="500"></canvas>
+                <p id="soundingStatus"></p>
+            </div>
         </div>
 
         <form id="startBtn" oninput="updateSetupSliders();">

@@ -68,83 +68,30 @@ function mixGeneric(a, b, t, {clamp = false} = {})
   throw new TypeError('Unsupported types for mixGeneric');
 }
 
-const corsUrl = 'https://my-cors-proxy.nielsdaemen747.workers.dev/?url='; // my own proxy worker on cloudfare
 
-async function getSoundingGraphImgUrl(url)
-{ /*
-   try {
-     let urlWithCors = corsUrl + encodeURIComponent(url)
-     console.log(urlWithCors);
-     const response = await fetch(urlWithCors);
+let soundingRequest; // AbortController of the sounding that is currently loading
 
-     const html = await response.text();
-     // console.log(html);
-     const parser = new DOMParser();
-     const doc = parser.parseFromString(html, 'text/html');
-     const img = doc.querySelectorAll('img')[0];
-     return 'https://www.meteociel.fr/' + img.getAttribute('src');
-   } catch (error) {
-     console.error('Error fetching the data:', error);
-   }*/
-  return "";
-}
-
-// Function to scrape table data from the given URL
-async function scrapeTableData(url)
-{
-  try {
-    const response = await fetch(corsUrl + encodeURIComponent(url));
-    const html = await response.text();
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-
-    // Select the rows of the main table (starting at line 51)
-    const rows = doc.querySelectorAll('table:nth-of-type(2) tr:not(:first-child)');
-
-    const tableData = [];
-
-    rows.forEach(row => {
-      const cells = row.querySelectorAll('td');
-
-      const rowData = {
-        alt : parseFloat(cells[0].textContent),
-        p : parseFloat(cells[1].textContent),
-        t : parseFloat(cells[2].textContent),
-        tw : parseFloat(cells[3].textContent),
-        td : parseFloat(cells[4].textContent),
-        rh : parseFloat(cells[5].textContent),
-        vel : parseFloat(cells[6].textContent.split(' / ')[1]),
-        angle : parseFloat(cells[6].textContent.split(' / ')[0]),
-      };
-
-      const hasNaN = Object.values(rowData).some(v => Number.isNaN(v));
-
-      if (!hasNaN) // discard if the row contains any NaN
-        tableData.push(rowData);
-    });
-    return tableData;
-
-  } catch (error) {
-    console.error('Error fetching the data:', error);
-  }
-}
-
+// Returns the rows, null if not available, or undefined if a newer request replaced this one
 async function loadSounding(stationID, timeStamp)
 {
+  soundingRequest?.abort(); // stop downloading the previous selection
+  const request = soundingRequest = new AbortController();
 
-  const imgMapType = 1; // 0 = large classic emagram   1 = small emagram
-  const graphPageUrl = 'https://www.meteociel.fr/cartes_obs/sondage_display.php?id=' + stationID + '&map=' + imgMapType + '&date=' + timeStamp;
-  const tablePageUrl = 'https://www.meteociel.fr/cartes_obs/sondage_display.php?id=' + stationID + '&map=4&date=' + timeStamp;
-
-  const SoundingGraphImgUrl = await getSoundingGraphImgUrl(graphPageUrl);
-
-  const soundingImgEl = document.getElementById('soundingPreview');
-  soundingImgEl.src = SoundingGraphImgUrl;
-
-  console.log(graphPageUrl, SoundingGraphImgUrl, tablePageUrl);
-
-  return scrapeTableData(tablePageUrl);
+  const canvas = document.getElementById('soundingPreview');
+  const status = document.getElementById('soundingStatus');
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  try {
+    const highRes = document.getElementById('highResToggle').checked;
+    const {rows, source} = await loadSoundingAuto(+stationID, new Date(timeStamp * 1000), msg => status.textContent = msg, request.signal, highRes);
+    drawSoundingPreview(canvas, rows);
+    status.textContent = `Source: ${source} (${rows.length} levels)`;
+    return rows;
+  } catch (error) {
+    if (request.signal.aborted)
+      return undefined;
+    status.textContent = error.message + '. Please select a different time.';
+    return null;
+  }
 }
 
 function sampleIsInvalid(s) { return isNaN(s.t) || isNaN(s.td) || isNaN(s.vel); }
@@ -224,7 +171,7 @@ function createPresetSelect()
 
     document.getElementById('hourSelector').value = preset.hour;
 
-    stationSelector.selectedIndex = Object.keys(soundingStations).indexOf(preset.location);
+    selectStation(soundingStations[preset.location].id);
     stationSelector.dispatchEvent(new Event('change', {bubbles : true}));
 
     prepareSounding();
@@ -232,87 +179,139 @@ function createPresetSelect()
 }
 
 const soundingStations = {
-  'Andoya - Norway' : {id : 1010, lat : 69.1},
-  'Lapland - Finland' : {id : 2836, lat : 67.4},
-  'Reykjavík (Keflavík) - Iceland' : {id : 4018, lat : 64.9},
-  'Trondheim (Ørland) - Norway' : {id : 1241, lat : 63.4},
-  'Helsinki (Jokioinen) - Finland' : {id : 2963, lat : 60.1},
-  'Stavanger - Norway' : {id : 1415, lat : 58.9},
-  'Gotland - Sweden' : {id : 2591, lat : 57.6},
-  'North Sea (ekofisk) - Norway' : {id : 1400, lat : 56.5},
-  'Moscow (Ryazan) - Russia' : {id : 27730, lat : 55.7},
-  'Flensburg (Schleswig) - Germany' : {id : 10035, lat : 54.5},
-  'Gdańsk (Łeba) - Poland' : {id : 12120, lat : 54.3},
-  'Greifswald - Germany' : {id : 10184, lat : 54.0},
-  'Norderney - Germany' : {id : 10113, lat : 53.7},
-  'Nottingham - UK' : {id : 3354, lat : 52.9},
-  'Hanover (Bergen) - Germany' : {id : 10238, lat : 52.8},
-  'Meppen - Germany' : {id : 10304, lat : 52.7},
-  'Berlin - Germany' : {id : 10393, lat : 52.5},
-  'Warsaw (Legionowo) - Poland' : {id : 12374, lat : 52.2},
-  'Utrecht (De Bilt) - Netherlands' : {id : 6260, lat : 52.1},
-  'Essen - Germany' : {id : 10410, lat : 51.4},
-  'Wroclaw - Poland' : {id : 12425, lat : 51.1},
-  'Brussels - Belgium' : {id : 6458, lat : 50.8},
-  'Meiningen - Germany' : {id : 10548, lat : 50.5},
-  'Kraków (Tarnów) - Poland' : {id : 12575, lat : 50.0},
-  'Idar-Oberstein - Germany' : {id : 10618, lat : 49.7},
-  'Nuremberg - Germany' : {id : 10771, lat : 49.4},
-  'Paris (Trappes) - France' : {id : 7145, lat : 48.8},
-  'Stuttgart - Germany' : {id : 10739, lat : 48.7},
-  'Brest - France' : {id : 7110, lat : 48.3},
-  'Vienna - Austria' : {id : 11035, lat : 48.2},
-  'Munich - Germany' : {id : 10868, lat : 48.1},
-  'Shongau (Altenstadt) - Germany' : {id : 10954, lat : 48.3},
-  'Shongau (Hohenpeißenberg) - Germany' : {id : 10962, lat : 47.7},
-  'Insbruck - Austria' : {id : 11120, lat : 47.2},
-  'Lac de Neuchâtel (Payerne) - Switserland' : {id : 6610, lat : 46.9},
-  'Udine - Italy' : {id : 16045, lat : 46.0},
-  'Zagreb - Croatia' : {id : 14240, lat : 45.8},
-  'Milan - Italy' : {id : 16064, lat : 45.4},
-  'Bordeaux - France' : {id : 7510, lat : 44.8},
-  'Bologna - Italy' : {id : 16144, lat : 44.4},
-  'Bucharest - Romania' : {id : 15420, lat : 44.4},
-  'Cuneo - Italy' : {id : 16113, lat : 44.3},
-  'Zadar - Croatia' : {id : 14430, lat : 44.1},
-  'Montpellier (Nîmes) - France' : {id : 7645, lat : 43.6},
-  'Barcelona - Spain' : {id : 8190, lat : 41.3},
-  'Corsica (Ajaccio) - France' : {id : 7761, lat : 41.9},
-  'Rome (Pratica di Mare) - Italy' : {id : 16245, lat : 41.9},
-  'Istanbul - Türkiye' : {id : 17064, lat : 41.0},
-  'Sardinia (Decimomannu) - Italy' : {id : 16546, lat : 40.5},
-  'Madrid - Spain' : {id : 8221, lat : 40.4168},
-  'Mallorca - Spain' : {id : 8302, lat : 40.4},
-  'Lecce - Italy' : {id : 16332, lat : 40.3},
-  'Lisbon - Portugal' : {id : 8536, lat : 38.7},
-  'Murcia - Spain' : {id : 8430, lat : 38.0},
-  'Athens - Greece' : {id : 16716, lat : 37.9},
-  'Huelva - Spain' : {id : 8383, lat : 37.2},
-  'Sicily (Trapani) - Italy' : {id : 16429, lat : 37.6},
-  'Tunis - Tunesia' : {id : 60715, lat : 36.8},
-  'Algiers (Dar El Beïda) - Algeria' : {id : 60390, lat : 36.7},
-  'Tozeur - Tunesia' : {id : 60760, lat : 33.9},
-  'Krete - Greece' : {id : 16754, lat : 35.2},
-  'Nicosia (athalassa) - Cyprus' : {id : 17607, lat : 35.1},
-  'Jaffa - Palestine' : {id : 40179, lat : 32.0},
-  'Cairo - Egypt' : {id : 62378, lat : 30.0},
-  'Tabuk - Saudi Arabia' : {id : 40375, lat : 28.4},
+  'Andoya' : {id : 1010, lat : 69.1144},
+  'Lapland' : {id : 2836, lat : 67.4160},
+  'Iceland' : {id : 4018, lat : 64.9631},
+  'Trondheim' : {id : 1241, lat : 63.4305},
+  'Helsinki' : {id : 2963, lat : 60.1699},
+  'Stavanger' : {id : 1415, lat : 58.9700},
+  'Gotland' : {id : 2591, lat : 57.6359},
+  'North Sea' : {id : 1400, lat : 56.5333},
+  'Moscow' : {id : 27730, lat : 55.7558},
+  'Gdańsk' : {id : 12120, lat : 54.3520},
+  'Greifswald' : {id : 10184, lat : 54.0833},
+  'Norderney' : {id : 10113, lat : 53.7000},
+  'Hamburg' : {id : 10035, lat : 53.5507},
+  'Nottingham' : {id : 3354, lat : 52.9500},
+  'Bergen(DE)' : {id : 10238, lat : 52.8092},
+  'Meppen' : {id : 10304, lat : 52.7928},
+  'Berlin' : {id : 10393, lat : 52.5235},
+  'Warsaw' : {id : 12374, lat : 52.2297},
+  'De Bilt' : {id : 6260, lat : 52.1085},
+  'Essen' : {id : 10410, lat : 51.4556},
+  'Wroclaw' : {id : 12425, lat : 51.1079},
+  'Brussels' : {id : 6458, lat : 50.8371},
+  'Meiningen' : {id : 10548, lat : 50.5678},
+  'Kraków' : {id : 12575, lat : 50.0647},
+  'Idar-Oberstein' : {id : 10618, lat : 49.7167},
+  'Nuremberg' : {id : 10771, lat : 49.4521},
+  'Paris' : {id : 7145, lat : 48.8567},
+  'Stuttgart' : {id : 10739, lat : 48.7758},
+  'Brest' : {id : 7110, lat : 48.3900},
+  'Vienna' : {id : 11035, lat : 48.2092},
+  'Altenstadt' : {id : 10954, lat : 48.3556},
+  'Munich' : {id : 10868, lat : 48.1333},
+  'peißenberg' : {id : 10962, lat : 47.7975},
+  'Insbruck' : {id : 11120, lat : 47.2692},
+  'Bern' : {id : 6610, lat : 46.9480},
+  'Udine' : {id : 16045, lat : 46.0713},
+  'Zagreb' : {id : 14240, lat : 45.8150},
+  'Milan' : {id : 16064, lat : 45.4642},
+  'Bordeaux' : {id : 7510, lat : 44.8378},
+  'Bologna' : {id : 16144, lat : 44.4968},
+  'Bucharest' : {id : 15420, lat : 44.4268},
+  'Cuneo' : {id : 16113, lat : 44.3843},
+  'Zadar' : {id : 14430, lat : 44.1194},
+  'Montpellier' : {id : 7645, lat : 43.6119},
+  'Barcelona' : {id : 8190, lat : 41.3851},
+  'Ajaccio' : {id : 7761, lat : 41.9192},
+  'Rome' : {id : 16245, lat : 41.9028},
+  'Istanbul' : {id : 17064, lat : 41.0082},
+  'Madrid' : {id : 8221, lat : 40.4168},
+  'Sardinia' : {id : 16546, lat : 40.1209},
+  'Lisbon' : {id : 8536, lat : 38.7223},
+  'Athens' : {id : 16716, lat : 37.9792},
+  'Sicily' : {id : 16429, lat : 37.6000},
+  'Krete' : {id : 16754, lat : 35.2401},
+  'Cyprus' : {id : 17607, lat : 35.1264},
+  'Palestine' : {id : 40179, lat : 32.0853},
+  'Cairo' : {id : 62378, lat : 30.0444},
 };
+
+let selectStation; // (wmo) => show the station in the lists and select it
 
 function createStationSelect()
 {
-  let select = document.getElementById('stationSelect');
+  const select = document.getElementById('stationSelect');
+  const countrySelect = document.getElementById('countrySelect');
+  const search = document.getElementById('stationSearch');
+  const groups = {Favourites : Object.entries(soundingStations).map(([ name, s ]) => ({name, id : s.id, lat : s.lat, country : 'Favourites'}))};
+  const latitudes = {}; // WMO number -> latitude
 
-  for (const [key, value] of Object.entries(soundingStations)) {
-    let option = document.createElement('option');
-    option.value = value.id;
-    option.innerHTML = key + ' ' + value.lat.toFixed(1) + '° N';
-    select.appendChild(option);
-  }
-  select.value = 16064; // Milan
+  const fill = (stations, showCountry) => {
+    const current = select.value;
+    select.innerHTML = '';
+    for (const s of stations) {
+      select.add(new Option(`${s.name}${showCountry ? ` (${s.country})` : ''} ${Math.abs(s.lat).toFixed(1)}° ${s.lat < 0 ? 'S' : 'N'}`, s.id));
+      latitudes[s.id] = s.lat;
+    }
+    select.value = current;         // keep the selection if it is still listed
+    if (select.selectedIndex < 0) { // otherwise let the user pick, instead of loading the first one
+      const hint = new Option(' ' + stations.length + ' found ' + (stations.length > 0 ? ', pick one' : ' '), '', true, true);
+      hint.disabled = true;
+      select.prepend(hint);
+    }
+  };
+  const showCountry = () => fill(groups[countrySelect.value]);
+
+  countrySelect.add(new Option('Favourites'));
+  showCountry();
+  select.value = 10868;
+
+  // Add every IGRA station that is still reporting, grouped by country
+  loadStationList().then(list => {
+    for (const s of Object.values(list).filter(s => s.active))
+      (groups[s.country] ??= []).push({name : s.name, id : s.wmo, lat : s.lat, country : s.country});
+    for (const country of Object.keys(groups).slice(1).sort()) {
+      groups[country].sort((a, b) => a.name.localeCompare(b.name));
+      countrySelect.add(new Option(country));
+    }
+  });
+
+  countrySelect.onchange = () => {
+    search.value = '';
+    showCountry();
+  };
+
+  search.oninput = () => {
+    const q = search.value.trim().toLowerCase();
+    if (!q)
+      return showCountry();
+    const seen = new Set();
+    fill([...Object.values(groups).slice(1).flat(), ...groups.Favourites ].filter( // show the real country where possible
+           s => s.name.toLowerCase().includes(q) && !seen.has(s.id) && seen.add(s.id)),
+         true);
+  };
+
+  search.onkeydown = e => {
+    if (e.key !== 'Enter')
+      return;
+    const first = [...select.options ].find(o => !o.disabled); // skip the "found, pick one" hint
+    if (!first)
+      return;
+    select.value = first.value;
+    select.onchange(); // sets the latitude and loads the sounding
+  };
+
+  selectStation = id => {
+    search.value = '';
+    countrySelect.value = Object.keys(groups).find(c => groups[c].some(s => s.id == id)) ?? 'Favourites';
+    showCountry();
+    select.value = id;
+  };
 
   select.onchange = function() {
-    startLatitude = Object.values(soundingStations)[select.selectedIndex].lat;
+    startLatitude = latitudes[select.value];
     prepareSounding();
   };
 
@@ -5743,7 +5742,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
       realWorldSounding_W[y] = maxWater(CtoK(soundingSample.td), y);        // initial temperature profile
       realWorldSounding_Vel[y] = soundingSample.vel;
     }
-    // console.log(realWorldSounding_T);
+    console.log(realWorldSounding_T);
     // console.log(realWorldSounding_W);
     // console.log(realWorldSounding_Vel);
   } else {

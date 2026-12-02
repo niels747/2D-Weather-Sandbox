@@ -82,25 +82,28 @@ void main()
   } else {                                                                                                    // air, not wall
     wall[DISTANCE] = 255;                                                                                     // reset distance to wall
 
-                                                                                                              // SET Standard atmosphere
-    base[TEMPERATURE] = getInitialT(int(texCoord.y * (1.0 / texelSize.y))); // set temperature
-    float realTemp = potentialToRealT(base[TEMPERATURE]);
-    if (texCoord.y < 0.20)                                                  // set dew point
-      water[TOTAL] = maxWater(realTemp - 2.0);
-    else
-      water[TOTAL] = maxWater(realTemp - 20.0);
 
-    // SET SOUNDING
-    // int soundingArrayindex = int(texCoord.y * (1.0 / texelSize.y));
-    // base[TEMPERATURE] = getRealWorldSounding_T(soundingArrayindex);
+    if (getRealWorldSounding_T(50) > 0.) { // set sounding if loaded
+      int soundingArrayindex = int(texCoord.y * (1.0 / texelSize.y));
+      base[TEMPERATURE] = getRealWorldSounding_T(soundingArrayindex);
 
-    // float realTemp = potentialToRealT(base[TEMPERATURE]);
+      float realTemp = potentialToRealT(base[TEMPERATURE]);
 
-    // water[TOTAL] = getRealWorldSounding_W(soundingArrayindex);
+      water[TOTAL] = getRealWorldSounding_W(soundingArrayindex);
 
-    // base.x = getRealWorldSounding_Vel(soundingArrayindex);
+      base.x = getRealWorldSounding_Vel(soundingArrayindex);
 
-    // water[CLOUD] = max(water[TOTAL] - maxWater(realTemp), 0.0); // calculate cloud water
+      water[CLOUD] = max(water[TOTAL] - maxWater(realTemp), 0.0); // calculate cloud water
+
+    } else {
+      // set Standard atmosphere
+      base[TEMPERATURE] = getInitialT(int(texCoord.y * (1.0 / texelSize.y))); // set temperature
+      float realTemp = potentialToRealT(base[TEMPERATURE]);
+      if (texCoord.y < 0.20)                                                  // set dew point
+        water[TOTAL] = maxWater(realTemp - 2.0);
+      else
+        water[TOTAL] = maxWater(realTemp - 20.0);
+    }
   }
   wall[VERT_DISTANCE] = 100; // preset height above ground to prevent water being deleted in boundaryshader ln 250*`
 }
