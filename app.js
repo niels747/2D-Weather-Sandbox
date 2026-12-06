@@ -68,78 +68,20 @@ function mixGeneric(a, b, t, {clamp = false} = {})
   throw new TypeError('Unsupported types for mixGeneric');
 }
 
-const corsUrl = 'https://my-cors-proxy.nielsdaemen747.workers.dev/?url='; // my own proxy worker on cloudfare
-
-async function getSoundingGraphImgUrl(url)
-{
-  try {
-    const response = await fetch(corsUrl + encodeURIComponent(url));
-    const html = await response.text();
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const img = doc.querySelectorAll('img')[0];
-    return 'https://www.meteociel.fr/' + img.getAttribute('src');
-  } catch (error) {
-    console.error('Error fetching the data:', error);
-  }
-}
-
-// Function to scrape table data from the given URL
-async function scrapeTableData(url)
-{
-  try {
-    const response = await fetch(corsUrl + encodeURIComponent(url));
-    const html = await response.text();
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-
-    // Select the rows of the main table (starting at line 51)
-    const rows = doc.querySelectorAll('table:nth-of-type(2) tr:not(:first-child)');
-
-    const tableData = [];
-
-    rows.forEach(row => {
-      const cells = row.querySelectorAll('td');
-
-      const rowData = {
-        alt : parseFloat(cells[0].textContent),
-        p : parseFloat(cells[1].textContent),
-        t : parseFloat(cells[2].textContent),
-        tw : parseFloat(cells[3].textContent),
-        td : parseFloat(cells[4].textContent),
-        rh : parseFloat(cells[5].textContent),
-        vel : parseFloat(cells[6].textContent.split(' / ')[1]),
-        angle : parseFloat(cells[6].textContent.split(' / ')[0]),
-      };
-
-      const hasNaN = Object.values(rowData).some(v => Number.isNaN(v));
-
-      if (!hasNaN) // discard if the row contains any NaN
-        tableData.push(rowData);
-    });
-    return tableData;
-
-  } catch (error) {
-    console.error('Error fetching the data:', error);
-  }
-}
-
 async function loadSounding(stationID, timeStamp)
 {
 
-  const imgMapType = 1; // 0 = large classic emagram   1 = small emagram
-  const graphPageUrl = 'https://www.meteociel.fr/cartes_obs/sondage_display.php?id=' + stationID + '&map=' + imgMapType + '&date=' + timeStamp;
-  const tablePageUrl = 'https://www.meteociel.fr/cartes_obs/sondage_display.php?id=' + stationID + '&map=4&date=' + timeStamp;
-
-  const SoundingGraphImgUrl = await getSoundingGraphImgUrl(graphPageUrl);
-
-  const soundingImgEl = document.getElementById('soundingPreview');
-  soundingImgEl.src = SoundingGraphImgUrl;
-
-  // console.log(graphPageUrl, SoundingGraphImgUrl, tablePageUrl);
-
-  return scrapeTableData(tablePageUrl);
+  const canvas = document.getElementById('soundingPreview');
+  const status = document.getElementById('soundingStatus');
+  try {
+    const rows = await loadIgraSounding(+stationID, new Date(timeStamp * 1000), msg => status.textContent = msg);
+    drawSoundingPreview(canvas, rows);
+    status.textContent = '';
+    return rows;
+  } catch (error) {
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    status.textContent = error.message + '. Please select a different time.';
+  }
 }
 
 function sampleIsInvalid(s) { return isNaN(s.t) || isNaN(s.td) || isNaN(s.vel); }

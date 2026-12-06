@@ -8,6 +8,7 @@
     <script type="text/javascript" src="libraries/pako.min.js"></script>
     <script type="text/javascript" src="libraries/chart.js"></script>
     <script type="text/javascript" src="libraries/chartjs-adapter-date-fns.js"></script>
+    <script type="text/javascript" src="igra.js"></script>
     <script type="text/javascript" src="app.js"></script>
     <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
     <style>
@@ -308,8 +309,10 @@
                     <p>Select a real world sounding to use as forcing in the simulation</p>
                 </div>
             </div>
-            <img style="float: left; height: 500px;" id="soundingPreview"
-                alt="Sounding not available, Please select a different time.">
+            <div style="float: left;">
+                <canvas id="soundingPreview" width="500" height="500"></canvas>
+                <p id="soundingStatus"></p>
+            </div>
         </div>
 
         <form id="startBtn" oninput="updateSetupSliders();">
