@@ -6143,6 +6143,11 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
           if (airplaneMode)
             numIterations = 1;
           for (var i = 0; i < numIterations; i++) { // Simulation loop
+
+            if (!airplaneMode) {
+              iterNum++;
+            }
+
             // calc and apply velocity
             gl.useProgram(velocityProgram);
             gl.activeTexture(gl.TEXTURE0);
@@ -6311,18 +6316,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
               gl.bindFramebuffer(gl.FRAMEBUFFER, lightningDataFrameBuff);
               gl.drawBuffers([ gl.COLOR_ATTACHMENT0 ]);
               gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-              if (guiControls.sound) {
-                gl.readBuffer(gl.COLOR_ATTACHMENT0);
-                var lightningDataValues = new Float32Array(4);
-                gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, lightningDataValues);
-                // console.log('lightningDataValues: ', lightningDataValues[0], lightningDataValues[1], lightningDataValues[2], iterNum, lightningDataValues[3]);
-
-                if (Math.round(lightningDataValues[2]) == iterNum) {
-                  soundSystem.soundThunder(lightningDataValues[0], lightningDataValues[1], Math.pow(lightningDataValues[3], 2.0));
-                }
-              }
-            }
+            }                                                   // end of move precipitation
 
             if (displayWeatherStations && iterNum % 208 == 0) { // ~every 60 in game seconds:  0.00008 *3600 * 208 = 59.9
               for (i = 0; i < weatherStations.length; i++) {
@@ -6330,9 +6324,18 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
               }
               globalWaterChart.measure();
             }
-            if (!airplaneMode) {
-              iterNum++;
-            }
+          } // end of simulation loop
+        }
+
+        if (guiControls.sound) {
+          // gl.bindFramebuffer(gl.FRAMEBUFFER, lightningDataFrameBuff); // already bound
+          gl.readBuffer(gl.COLOR_ATTACHMENT0);
+          var lightningDataValues = new Float32Array(4);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, lightningDataValues);
+          // console.log('lightningDataValues: ', lightningDataValues[0], lightningDataValues[1], lightningDataValues[2], iterNum, lightningDataValues[3]);
+
+          if (Math.round(lightningDataValues[2]) == iterNum) {
+            soundSystem.soundThunder(lightningDataValues[0], lightningDataValues[1], Math.pow(lightningDataValues[3], 2.0));
           }
         }
 
