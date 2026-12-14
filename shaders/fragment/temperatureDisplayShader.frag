@@ -12,6 +12,7 @@ uniform sampler2D colorScalesTex;
 uniform vec2 resolution;
 uniform vec2 texelSize;
 uniform float displayVectorField;
+uniform float cellsPerArrow;
 
 uniform vec3 view;   // Xpos  Ypos    Zoom
 uniform vec4 cursor; // xpos   Ypos  Size   type
@@ -53,7 +54,7 @@ void main()
 
       fragmentColor = tempToColor(base[TEMPERATURE], colorScalesTex);
 
-      drawVectorField(base.xy * 10., displayVectorField);
+      drawVectorField(baseTex, wallTex, cellsPerArrow, displayVectorField, true);
       break;
     case WALLTYPE_FIRE: // Fire wall
       fragmentColor = vec4(1.0, 0.5, 0.0, 1);
@@ -67,7 +68,7 @@ void main()
 
     fragmentColor = tempToColor(realTemp, colorScalesTex);
 
-    drawVectorField(base.xy, displayVectorField);
+    drawVectorField(baseTex, wallTex, cellsPerArrow, displayVectorField);
   }
 
   // drawDirLines(base.xy);

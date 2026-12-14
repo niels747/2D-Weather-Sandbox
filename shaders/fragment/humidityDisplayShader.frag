@@ -14,6 +14,7 @@ uniform vec2 resolution;
 uniform vec2 texelSize;
 
 uniform float displayVectorField;
+uniform float cellsPerArrow;
 
 uniform vec3 view;   // Xpos  Ypos    Zoom
 uniform vec4 cursor; // xpos   Ypos  Size   type
@@ -41,9 +42,7 @@ void main()
       fragmentColor = vec4(vec3(0.10), 1.);
       break;
     case WALLTYPE_WATER:
-      int palletteIndex = int(map_range(KtoC(base[3]), -26. - 2., 30., 0., 29.));
-      palletteIndex = clamp(palletteIndex, 0, 29);
-      // fragmentColor = vec4(tempColorPalette[palletteIndex], 1.0);
+      fragmentColor = vec4(0, 0.5, 1., 1);
       break;
     case WALLTYPE_FIRE:
       fragmentColor = vec4(1.0, 0.5, 0.0, 1.);
@@ -65,7 +64,7 @@ void main()
       //   fragmentColor = vec4(vec3(1.-cloudDens* 0.20), 1.); // simple grayscale
     }
 
-    drawVectorField(base.xy, displayVectorField);
+    drawVectorField(baseTex, wallTex, cellsPerArrow, displayVectorField);
   }
 
   drawCursor(cursor, view);

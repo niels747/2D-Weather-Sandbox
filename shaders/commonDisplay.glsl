@@ -13,9 +13,9 @@ vec4 tempToColor(float tempK, sampler2D colorScalesTex)
 }
 
 // functions for display shaders
-void drawCursor(vec4 cursor, vec3 view) // OFF: cursor.w < 1       Normal round: cursor.w 1 to 2         WHOLE WIDTH: cursor.w >= 2
+void drawCursor(vec4 cursor, vec3 view)            // OFF: cursor.w < 1       Normal round: cursor.w 1 to 2         WHOLE WIDTH: cursor.w >= 2
 {
-  if (cursor.w >= 1.) { // draw cursor enabled
+  if (cursor.w >= 1.) {                            // draw cursor enabled
     float distFromMouseF;
     if (cursor.w >= 2.) {                          // whole width brush
       distFromMouseF = abs(cursor.y - texCoord.y); // whole width bar
@@ -77,37 +77,77 @@ void drawIsoBars(float press)
     fragmentColor = vec4(vec3(0), 1.);
 }
 
-float vectorField(vec2 vel, float intensity)
+// Arrow shape. localcoord: position inside the arrow's square, range -0.5..0.5
+float vectorField(vec2 vel, vec2 localcoord, float intensity)
 {
 #define sizeMult 2.00
-
-  float velMag = length(vel);
-
-  velMag = min(velMag, 0.10); // limit to prevent arrows becoming to large
-
-  vec2 limvel = normalize(vel) * velMag; // velocity vector with limited magnitude
-
-  vec2 localcoord = mod(fragCoord, 1.0) - vec2(0.5);
+  float velMag = min(length(vel), 0.10); // limit to prevent arrows becoming too large
+  vec2 limvel = normalize(vel) * velMag;
 
   localcoord += limvel * 2.0; // keep the arrow centered
-
   localcoord /= sqrt(velMag) * sizeMult;
 
-  const float size = 1.0;
-
-  float velAngle = atan(vel.y, vel.x);
-
-  float arrow = sdf_arrow(localcoord, size, velAngle, 0.2 * size, 0.1 * size);
+  float arrow = sdf_arrow(localcoord, 1.0, atan(vel.y, vel.x), 0.2, 0.1);
   return smoothstep(0.1, 0.0, arrow) * intensity;
 }
 
-void drawVectorField(vec2 vel, float intensity)
+#define ARROW_SAMPLES 4 // max samples per axis when averaging a block
+
+// Strided average over a block of cells, skipping wall cells
+vec2 blockVelocity(sampler2D velTex, isampler2D wallTex, vec2 origin, float cells, bool sampleWater)
 {
-  float arrow = vectorField(vel, intensity);
-  fragmentColor.xyz -= vec3(arrow);
-  fragmentColor.w += arrow; // make it not transparent
+  vec2 res = vec2(textureSize(velTex, 0));
+  int n = int(min(cells, float(ARROW_SAMPLES)));
+  float stepSize = cells / float(n);
+
+  vec2 sum = vec2(0.);
+  float count = 0.;
+  for (int y = 0; y < ARROW_SAMPLES; y++) {
+    if (y >= n)
+      break;
+    for (int x = 0; x < ARROW_SAMPLES; x++) {
+      if (x >= n)
+        break;
+      vec2 pos = origin + (vec2(x, y) + 0.5) * stepSize;
+      ivec2 p = ivec2(mod(pos.x, res.x), clamp(pos.y, 0., res.y - 1.)); // wrap x, clamp y
+
+      ivec4 wallSample = texelFetch(wallTex, p, 0);
+
+      if ((!sampleWater && wallSample[DISTANCE] != 0) || sampleWater && wallSample[TYPE] == WALLTYPE_WATER && wallSample[DISTANCE] == 0) {
+        sum += texelFetch(velTex, p, 0).xy;
+        count++;
+      }
+    }
+  }
+  if (count <= 0.)
+    return vec2(0.);
+
+  vec2 vel = sum / count;
+
+  return sampleWater ? vel * 10. : vel;
 }
 
+float getVectorField(sampler2D velTex, isampler2D wallTex, float cells, float intensity, bool sampleWater)
+{
+  if (intensity == 0.)
+    return 0.0; // uniform branch, skips all the fetches
+  vec2 block = floor(fragCoord / cells);
+  vec2 local = fract(fragCoord / cells) - 0.5;
+  vec2 vel = blockVelocity(velTex, wallTex, block * cells, cells, sampleWater);
+
+  float arrow = vectorField(vel, local, intensity);
+  return arrow;
+}
+float getVectorField(sampler2D velTex, isampler2D wallTex, float cells, float intensity) { return getVectorField(velTex, wallTex, cells, intensity, false); }
+
+void drawVectorField(sampler2D velTex, isampler2D wallTex, float cells, float intensity, bool sampleWater)
+{
+  float arrow = getVectorField(velTex, wallTex, cells, intensity, sampleWater);
+  fragmentColor.xyz -= vec3(arrow);
+  fragmentColor.w += arrow;
+}
+
+void drawVectorField(sampler2D velTex, isampler2D wallTex, float cells, float intensity) { drawVectorField(velTex, wallTex, cells, intensity, false); }
 
 // prevents sampling from wall cell unless nearest is wall cell
 // fixes visual quirks such as fog near walls

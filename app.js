@@ -466,7 +466,9 @@ const NUM_DROPLETS_DEVIDER = 25; // 25
 
 const valsPerDroplet = 5;
 
-var even = true; // used to switch between precipitation buffers
+const VECT_SIZE = 0.010 // size of vector field display
+
+var even = true;        // used to switch between precipitation buffers
 
 var precipitationVao_0;
 var precipVertexBuffer_0;
@@ -4975,7 +4977,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
 
   let globals = {dt : 0.288, cellHeight : cellHeight, dryLapse : dryLapse};
 
-  console.log(globals);
+  //  console.log(globals);
 
   let globals_str = '';
   for (const [key, value] of Object.entries(globals)) {
@@ -5742,7 +5744,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
       realWorldSounding_W[y] = maxWater(CtoK(soundingSample.td), y);        // initial temperature profile
       realWorldSounding_Vel[y] = soundingSample.vel;
     }
-    console.log(realWorldSounding_T);
+    // console.log(realWorldSounding_T);
     // console.log(realWorldSounding_W);
     // console.log(realWorldSounding_Vel);
   } else {
@@ -5891,7 +5893,8 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
   gl.useProgram(universalDisplayProgram);
   gl.uniform2f(gl.getUniformLocation(universalDisplayProgram, 'resolution'), sim_res_x, sim_res_y);
   gl.uniform2f(gl.getUniformLocation(universalDisplayProgram, 'texelSize'), texelSizeX, texelSizeY);
-  gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'anyTex'), 0);
+  gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'baseTex'), 0);
+  gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'anyTex'), 1);
   gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'wallTex'), 2);
 
   gl.useProgram(realisticDisplayProgram);
@@ -6404,6 +6407,12 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
       airplane.display();
     }
 
+    let cellsPerArrow = 1;
+    if (displayVectorField) {
+      while ((cam.curZoom / sim_res_x) * cellsPerArrow < VECT_SIZE)
+        cellsPerArrow *= 2;
+    }
+
     // render to canvas
     gl.useProgram(realisticDisplayProgram);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); // null is canvas
@@ -6530,13 +6539,8 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
       gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'Xmult'), horizontalDisplayMult);
       gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'iterNum'), iterNum);
 
-      // Don't display vectors when zoomed out because you would just see noise
-      if (cam.curZoom / sim_res_x > 0.003) {
-        gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'displayVectorField'), displayVectorField);
-      } else {
-        gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'displayVectorField'), 0.0);
-      }
-
+      gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'cellsPerArrow'), cellsPerArrow);
+      gl.uniform1f(gl.getUniformLocation(realisticDisplayProgram, 'displayVectorField'), displayVectorField);
 
       let lightningTexNum = Math.floor(iterNum / 400) % numLightningTextures;
       // console.log(lightningTexNum)
@@ -6675,14 +6679,8 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
         gl.uniform4f(gl.getUniformLocation(temperatureDisplayProgram, 'cursor'), mouseXinSim, mouseYinSim, guiControls.brushSize * 0.5, cursorType);
         gl.uniform1f(gl.getUniformLocation(temperatureDisplayProgram, 'Xmult'), horizontalDisplayMult);
 
-
-        // Don't display vectors when zoomed out because you would just see
-        // noise
-        if (cam.curZoom / sim_res_x > 0.003) {
-          gl.uniform1f(gl.getUniformLocation(temperatureDisplayProgram, 'displayVectorField'), displayVectorField);
-        } else {
-          gl.uniform1f(gl.getUniformLocation(temperatureDisplayProgram, 'displayVectorField'), 0.0);
-        }
+        gl.uniform1f(gl.getUniformLocation(temperatureDisplayProgram, 'cellsPerArrow'), cellsPerArrow);
+        gl.uniform1f(gl.getUniformLocation(temperatureDisplayProgram, 'displayVectorField'), displayVectorField);
 
       } else if (guiControls.displayMode == 'DISP_AIRQUALITY') {
         gl.useProgram(airQualityDisplayProgram);
@@ -6691,12 +6689,18 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
         gl.uniform4f(gl.getUniformLocation(airQualityDisplayProgram, 'cursor'), mouseXinSim, mouseYinSim, guiControls.brushSize * 0.5, cursorType);
         gl.uniform1f(gl.getUniformLocation(airQualityDisplayProgram, 'Xmult'), horizontalDisplayMult);
 
+        gl.uniform1f(gl.getUniformLocation(airQualityDisplayProgram, 'cellsPerArrow'), cellsPerArrow);
+        gl.uniform1f(gl.getUniformLocation(airQualityDisplayProgram, 'displayVectorField'), displayVectorField);
+
       } else if (guiControls.displayMode == 'DISP_HUMD') {
         gl.useProgram(humidityDisplayProgram);
         gl.uniform2f(gl.getUniformLocation(humidityDisplayProgram, 'aspectRatios'), sim_aspect, canvas_aspect);
         gl.uniform3f(gl.getUniformLocation(humidityDisplayProgram, 'view'), cam.curXpos, cam.curYpos, cam.curZoom);
         gl.uniform4f(gl.getUniformLocation(humidityDisplayProgram, 'cursor'), mouseXinSim, mouseYinSim, guiControls.brushSize * 0.5, cursorType);
         gl.uniform1f(gl.getUniformLocation(humidityDisplayProgram, 'Xmult'), horizontalDisplayMult);
+
+        gl.uniform1f(gl.getUniformLocation(humidityDisplayProgram, 'cellsPerArrow'), cellsPerArrow);
+        gl.uniform1f(gl.getUniformLocation(humidityDisplayProgram, 'displayVectorField'), displayVectorField);
 
       } else if (guiControls.displayMode == 'DISP_IRDOWNTEMP') {
         gl.useProgram(IRtempDisplayProgram);
@@ -6725,6 +6729,16 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
         gl.uniform4f(gl.getUniformLocation(universalDisplayProgram, 'cursor'), mouseXinSim, mouseYinSim, guiControls.brushSize * 0.5, cursorType);
         gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'Xmult'), horizontalDisplayMult);
 
+        gl.activeTexture(gl.TEXTURE1); // for velocity displays
+        gl.bindTexture(gl.TEXTURE_2D, baseTexture_1);
+
+        if (guiControls.displayMode == 'DISP_WATER' || guiControls.displayMode == 'DISP_CURL') {
+          gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'cellsPerArrow'), cellsPerArrow);
+          gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'displayVectorField'), displayVectorField);
+        } else {
+          gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'displayVectorField'), 0.);
+        }
+
         switch (guiControls.displayMode) {
         case 'DISP_HORIVEL':
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 0);
@@ -6735,55 +6749,55 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 10.0); // 20.0
           break;
         case 'DISP_WATER':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, waterTexture_1);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 0);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), -0.06); // negative number so positive amount is blue
           break;
         case 'DISP_IRHEATING':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, lightTexture_0);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 1);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 50000.0);
           break;
         case 'DISP_PRECIPFEEDBACK_MASS':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, precipitationFeedbackTexture);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 0);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 0.3);
           break;
         case 'DISP_PRECIPFEEDBACK_HEAT':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, precipitationFeedbackTexture);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 1);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 500.0);
           break;
         case 'DISP_PRECIPFEEDBACK_VAPOR':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, precipitationFeedbackTexture);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 2);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 500.0);
           break;
         case 'DISP_PRECIPFEEDBACK_RAIN':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, precipitationDepositionTexture);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 0);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 1.0);
           break;
         case 'DISP_PRECIPFEEDBACK_SNOW':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, precipitationDepositionTexture);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 1);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 1.0);
           break;
         case 'DISP_SOIL_MOISTURE':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, waterTexture_0);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 2);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 0.02);
           break;
         case 'DISP_CURL':
-          gl.activeTexture(gl.TEXTURE0);
+          gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, curlTexture);
           gl.uniform1i(gl.getUniformLocation(universalDisplayProgram, 'quantityIndex'), 0);
           gl.uniform1f(gl.getUniformLocation(universalDisplayProgram, 'dispMultiplier'), 7.0);
@@ -6791,7 +6805,7 @@ async function mainScript(initialBaseTex, initialWaterTex, initialWallTex, initi
         }
       }
 
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); // draw to canvas
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); // draw using universalDisplayShader
     }
 
     if (displayWeatherStations) {

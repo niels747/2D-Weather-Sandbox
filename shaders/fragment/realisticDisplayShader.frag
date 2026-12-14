@@ -45,6 +45,7 @@ uniform vec3 view;   // Xpos  Ypos    Zoom
 uniform vec4 cursor; // Xpos   Ypos  Size   type
 
 uniform float displayVectorField;
+uniform float cellsPerArrow;
 
 uniform float iterNum;
 
@@ -570,17 +571,13 @@ void main()
         }
       }
     }
-    float arrow = vectorField(base.xy, displayVectorField);
+
+    float arrow = getVectorField(baseTex, wallTex, cellsPerArrow, displayVectorField);
 
     if (arrow > 0.5) {
       fragmentColor = vec4(vec3(1., 1., 0.), 1.);
       return; // exit shader
     }
-
-    // color.rg += vec2(arrow);
-    // color.b -= arrow;
-    // opacity += arrow;
-    // lightIntensity += arrow;
   }
 
 
